@@ -58,7 +58,7 @@ def squiggle(x, y, w, amp, n, col, sw=5):
         d += f" Q {x1:.1f} {y + dy:.1f} {x2:.1f} {y}"
     return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{sw}" stroke-linecap="round"/>'
 
-parts.append(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">
+parts.append(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" class="card-art-svg" role="group" aria-label="互動生日賀卡：點蠟燭吹熄許願，點蛋糕重新點燃，點雛菊和氣球有小驚喜">
 <defs>
 <style>
 @font-face {{ font-family: "TitanOne"; src: url("data:font/ttf;base64,{font_b64}") format("truetype"); }}
@@ -126,7 +126,7 @@ parts.append('</g>')
 
 # ---------- 氣球 ----------
 def balloon(cx, cy, rx, ry, fill, dark, rot, sx, sy, ex, ey):
-    return f'''<g>
+    return f'''<g class="balloon-egg">
 <path d="M {sx:.1f} {sy:.1f} C {sx - 22:.1f} {sy + 48:.1f} {ex + 26:.1f} {ey - 70:.1f} {ex:.1f} {ey:.1f}" fill="none" stroke="{INK}" stroke-width="4.5" stroke-linecap="round"/>
 <g transform="rotate({rot} {cx} {cy})">
   <ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{INK}" stroke-width="6"/>
@@ -141,7 +141,7 @@ parts.append(balloon(58, 580, 32, 40, CREAM, MUSTARD, -14, 62, 622, 96, 716))
 parts.append('</g>')
 
 # ---------- 笑臉雛菊 ----------
-def daisy(cx, cy, r_petal, r_center, n=8, petal=CREAM, center=MUSTARD, face=True, rot0=0.0):
+def daisy(cx, cy, r_petal, r_center, n=8, petal=CREAM, center=MUSTARD, face=True, rot0=0.0, egg=False):
     out = [f'<g transform="rotate({rot0} {cx} {cy})">']
     for k in range(n):
         a = 2 * math.pi * k / n
@@ -150,9 +150,10 @@ def daisy(cx, cy, r_petal, r_center, n=8, petal=CREAM, center=MUSTARD, face=True
     out.append('</g>')
     out.append(circle(cx, cy, r_center, center, INK, 6))
     if face:
-        out.append(f'<circle cx="{cx - r_center * 0.34:.1f}" cy="{cy - r_center * 0.14:.1f}" r="{r_center * 0.13:.1f}" fill="{INK}"/>')
-        out.append(f'<circle cx="{cx + r_center * 0.34:.1f}" cy="{cy - r_center * 0.14:.1f}" r="{r_center * 0.13:.1f}" fill="{INK}"/>')
-        out.append(f'<path d="M {cx - r_center * 0.4:.1f} {cy + r_center * 0.18:.1f} Q {cx:.1f} {cy + r_center * 0.6:.1f} {cx + r_center * 0.4:.1f} {cy + r_center * 0.18:.1f}" fill="none" stroke="{INK}" stroke-width="5.5" stroke-linecap="round"/>')
+        eye_cls = "daisy-eye" if egg else ""
+        out.append(f'<circle class="{eye_cls} daisy-eye-l" cx="{cx - r_center * 0.34:.1f}" cy="{cy - r_center * 0.14:.1f}" r="{r_center * 0.13:.1f}" fill="{INK}"/>')
+        out.append(f'<circle class="{eye_cls} daisy-eye-r" cx="{cx + r_center * 0.34:.1f}" cy="{cy - r_center * 0.14:.1f}" r="{r_center * 0.13:.1f}" fill="{INK}"/>')
+        out.append(f'<path class="{eye_cls} daisy-smile" d="M {cx - r_center * 0.4:.1f} {cy + r_center * 0.18:.1f} Q {cx:.1f} {cy + r_center * 0.6:.1f} {cx + r_center * 0.4:.1f} {cy + r_center * 0.18:.1f}" fill="none" stroke="{INK}" stroke-width="5.5" stroke-linecap="round"/>')
     return "".join(out)
 
 parts.append('<g id="flowers">')
@@ -160,7 +161,7 @@ parts.append(f'<path d="M 668 574 C 680 630 650 670 642 734" fill="none" stroke=
 parts.append(f'<path d="M 668 574 C 680 630 650 670 642 734" fill="none" stroke="{GREEN}" stroke-width="8" stroke-linecap="round"/>')
 parts.append(f'<path d="M 662 640 C 690 618 716 622 726 642 C 704 660 678 658 662 640 Z" fill="{GREEN}" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>')
 parts.append(f'<path d="M 652 676 C 624 660 604 668 598 688 C 620 702 642 696 652 676 Z" fill="{GREEN}" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>')
-parts.append(daisy(674, 512, 64, 44, 8, CREAM, MUSTARD, True, 0.2))
+parts.append(f'<g class="art-egg daisy-egg" data-egg="daisy">{daisy(674, 512, 64, 44, 8, CREAM, MUSTARD, True, 0.2, True)}</g>')
 parts.append(daisy(744, 668, 26, 18, 6, PINK, MUSTARD, False, 0.5))
 parts.append(f'<path d="M 744 684 C 748 704 744 716 738 724" fill="none" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>')
 parts.append('</g>')
@@ -207,9 +208,11 @@ for i, cx_ in enumerate([356, 378, 400, 422, 444]):
     parts.append('</g>')
     parts.append(rr(-8, 0, 16, 58, 8, "none", INK, 5))
     parts.append('</g>')
-    # 火焰
-    parts.append(f'<path d="M {cx_} {top - 34} C {cx_ + 15} {top - 20} {cx_ + 11} {top - 5} {cx_} {top - 5} C {cx_ - 11} {top - 5} {cx_ - 15} {top - 20} {cx_} {top - 34} Z" fill="{MUSTARD}" stroke="{INK}" stroke-width="4.5" stroke-linejoin="round"/>')
+    # 火焰（可互動：吹熄後隱藏）
+    parts.append(f'<g class="flame" data-candle="{i}" tabindex="0" role="button" aria-label="吹熄第 {i + 1} 支蠟燭">')
+    parts.append(f'<path class="flame-outer" d="M {cx_} {top - 34} C {cx_ + 15} {top - 20} {cx_ + 11} {top - 5} {cx_} {top - 5} C {cx_ - 11} {top - 5} {cx_ - 15} {top - 20} {cx_} {top - 34} Z" fill="{MUSTARD}" stroke="{INK}" stroke-width="4.5" stroke-linejoin="round"/>')
     parts.append(f'<path d="M {cx_} {top - 22} C {cx_ + 6} {top - 15} {cx_ + 5} {top - 9} {cx_} {top - 9} C {cx_ - 5} {top - 9} {cx_ - 6} {top - 15} {cx_} {top - 22} Z" fill="{TOMATO}"/>')
+    parts.append('</g>')
 parts.append('</g>')
 
 # ---------- 大標題 HAPPY BIRTHDAY ----------

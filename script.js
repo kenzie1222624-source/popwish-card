@@ -8,6 +8,17 @@
   };
   const SAVED_KEY = 'popwish-saved';
   const $ = (id) => document.getElementById(id);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  // 五種緞帶主題色（與 styles.css 的 :root[data-ribbon] 對應）
+  const RIBBONS = {
+    tomato: { name: '番茄紅', color: '#eb5e43', deep: '#b83a25', soft: '#f6a595', ink: '#fff7e6' },
+    sky: { name: '晴空藍', color: '#3f9fd4', deep: '#1f6f9e', soft: '#a8d8f0', ink: '#fff7e6' },
+    mustard: { name: '芥末黃', color: '#ffd45e', deep: '#96660a', soft: '#ffe7a6', ink: '#1f3a57' },
+    mint: { name: '薄荷綠', color: '#5fc2b0', deep: '#1f8272', soft: '#b5e6dd', ink: '#1f3a57' },
+    pink: { name: '粉紅', color: '#f7a8b8', deep: '#b34a68', soft: '#fcd3db', ink: '#1f3a57' }
+  };
+  const STAMPS = ['好運 +1', '快樂限定', '壽星專用', '願望成真', '好事發生', '閃閃發光', '今日最棒', '宇宙寵兒'];
 
   function clean(v) { return String(v || '').replace(/[ \t]+/g, ' ').trim(); }
   function cleanTo(v) {
@@ -22,14 +33,16 @@
   function clip(s, n) { return Array.from(s).slice(0, n).join(''); }
 
   const params = new URLSearchParams(location.search);
-  const state = { from: '', to: '', poem: '', sign: '' };
+  const state = { from: '', to: '', poem: '', sign: '', ribbon: 'tomato' };
   state.from = clip(clean(params.get('from')) || DEFAULTS.from, 16);
   state.to = clip(cleanTo(params.get('to')), 24);
   state.poem = clip(cleanMsg(params.get('msg')), 220);
   state.sign = clip(clean(params.get('sign')) || state.from, 16);
+  const paramRibbon = clean(params.get('ribbon')).toLowerCase();
+  state.ribbon = RIBBONS[paramRibbon] ? paramRibbon : 'tomato';
 
   // 網址有帶卡片參數 = 朋友收到一份祝福；否則首頁只顯示「寫一張給朋友」
-  let greeting = ['from', 'to', 'msg', 'sign'].some((k) => (params.get(k) || '').trim() !== '');
+  let greeting = ['from', 'to', 'msg', 'sign'].some((k) => (params.get(k) || '').trim() !== '') || Boolean(RIBBONS[paramRibbon]);
 
   function setTag(text) {
     const el = $('boxTag');
@@ -57,7 +70,7 @@
       $('boxKicker').textContent = 'A BIRTHDAY GIFT FOR YOU';
       $('boxSub').textContent = `給 ${state.to}`;
       $('openBtn').textContent = '拆開祝福';
-      $('boxHint').textContent = '點一下按鈕，拆開這份心意';
+      $('boxHint').textContent = '往上滑禮物盒，或按按鈕拆開';
       const rawTag = `給 ${state.to}`;
       setTag(Array.from(rawTag).length > 8 ? clip(rawTag, 7).trim() + '…' : rawTag);
     } else {
@@ -71,10 +84,38 @@
     }
   }
 
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function applyPostmark() {
+    const seed = [state.from, state.to, state.poem, state.sign, state.ribbon].join('|');
+    const h = hashStr(seed);
+    const serial = String((h % 9999) + 1).padStart(4, '0');
+    const label = STAMPS[Math.floor(h / 9973) % STAMPS.length];
+    $('pmLabel').textContent = label;
+    $('pmSerial').textContent = 'No. ' + serial;
+    $('postmark').setAttribute('aria-label', `專屬郵戳：${label}，編號 No. ${serial}`);
+  }
+
+  function applyRibbon(key) {
+    const k = RIBBONS[key] ? key : 'tomato';
+    if (k === 'tomato') document.documentElement.removeAttribute('data-ribbon');
+    else document.documentElement.setAttribute('data-ribbon', k);
+    document.querySelectorAll('input[name="ribbon"]').forEach((r) => { r.checked = r.value === k; });
+    return k;
+  }
+
   function applyState() {
     $('cardTo').textContent = `給 ${state.to}`;
     $('cardPoem').textContent = state.poem;
     $('cardSign').textContent = `— ${state.sign}`;
+    applyPostmark();
 
     const lines = state.poem.split('\n');
     const maxLen = Math.max(...lines.map((l) => Array.from(l).length));
@@ -161,10 +202,68 @@
     }
   }
 
+  /* 手勢拆禮物：在禮物盒上往上滑／拖，拉過門檻就拆開 */
+  const giftWrap = $('giftWrap');
+  const PULL_THRESHOLD = 78;
+  let drag = null;
+
+  function setPull(p) { boxView.style.setProperty('--pull', p.toFixed(3)); }
+  function resetPull() {
+    boxView.classList.remove('dragging', 'dragging-armed');
+    setPull(0);
+  }
+
+  giftWrap.addEventListener('pointerdown', (e) => {
+    if (!greeting || opened || opening) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, max: 0, pull: 0, armed: false };
+    try { giftWrap.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    boxView.classList.add('dragging');
+    setPull(0);
+  });
+
+  giftWrap.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    drag.max = Math.max(drag.max, Math.hypot(e.clientX - drag.x, dy));
+    const p = Math.min(1, Math.max(0, -dy) / PULL_THRESHOLD);
+    drag.pull = p;
+    const armed = p >= 1;
+    if (armed !== drag.armed) {
+      drag.armed = armed;
+      boxView.classList.toggle('dragging-armed', armed);
+    }
+    setPull(p);
+    if (dy < 0) e.preventDefault();
+  });
+
+  function endDrag(e, cancelled) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const d = drag;
+    drag = null;
+    try { giftWrap.releasePointerCapture(d.id); } catch (err) { /* 忽略 */ }
+    boxView.classList.remove('dragging-armed');
+    if (!cancelled && d.pull >= 1) {
+      boxView.classList.remove('dragging');
+      setPull(0);
+      openGift();
+      return;
+    }
+    const isTap = !cancelled && d.max < 9;
+    resetPull();
+    if (isTap) openGift();
+  }
+
+  giftWrap.addEventListener('pointerup', (e) => endDrag(e, false));
+  giftWrap.addEventListener('pointercancel', (e) => endDrag(e, true));
+  giftWrap.addEventListener('lostpointercapture', (e) => { if (drag && drag.id === e.pointerId) endDrag(e, true); });
+
   function openGift() {
     if (!greeting) { openComposer(); return; }
     if (opened || opening) return;
     opening = true;
+    drag = null;
+    resetPull();
     boxView.classList.add('opening');
     spawnBurst();
     openTimer = setTimeout(() => {
@@ -183,6 +282,9 @@
     clearTimeout(openTimer);
     opened = false;
     opening = false;
+    drag = null;
+    resetPull();
+    resetCake();
     cardView.hidden = true;
     document.body.classList.remove('card-mode');
     boxView.classList.remove('opening');
@@ -192,6 +294,236 @@
   }
 
   $('openBtn').addEventListener('click', openGift);
+
+  /* ---------- 賀卡互動：吹蠟燭許願、點蛋糕重燃、氣球與雛菊彩蛋 ---------- */
+  const artSvg = document.querySelector('.card-art-svg');
+  const flames = artSvg ? Array.from(artSvg.querySelectorAll('.flame')).sort((a, b) => Number(a.dataset.candle) - Number(b.dataset.candle)) : [];
+  const CANDLE_X = [356, 378, 400, 422, 444];
+  const CANDLE_TOP = 410;
+  const candleLit = CANDLE_X.map(() => true);
+  let wishTimer = null;
+  let wishSeq = 0;
+
+  function litCount() { return candleLit.filter(Boolean).length; }
+
+  function updateArtHint() {
+    const n = litCount();
+    $('artHint').textContent = n === 0 ? '點蛋糕重新點燃' : `點蠟燭許願 · 剩 ${n} 支`;
+  }
+
+  function renderCandles() {
+    flames.forEach((f, i) => {
+      f.classList.toggle('out', !candleLit[i]);
+      f.setAttribute('aria-label', candleLit[i] ? `吹熄第 ${i + 1} 支蠟燭` : `點燃第 ${i + 1} 支蠟燭`);
+    });
+    updateArtHint();
+  }
+
+  function clearSmoke() {
+    if (!artSvg) return;
+    artSvg.querySelectorAll('.smoke').forEach((g) => g.remove());
+  }
+
+  function hideWish() {
+    clearTimeout(wishTimer);
+    $('wishNote').classList.remove('show');
+    $('wishFx').textContent = '';
+  }
+
+  function resetCake() {
+    candleLit.fill(true);
+    wishSeq++;
+    clearSmoke();
+    hideWish();
+    if (flames.length) renderCandles();
+    else $('artHint').textContent = '點蠟燭許願';
+  }
+
+  function spawnSmoke(cx, cy) {
+    const cake = artSvg && artSvg.querySelector('#cake');
+    if (!cake) return;
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'smoke');
+    g.setAttribute('transform', `translate(${cx} ${cy})`);
+    [-8, 0, 8].forEach((sx, k) => {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', String(k * 2 - 2));
+      c.setAttribute('cy', '0');
+      c.setAttribute('r', String(4 + k * 1.3));
+      c.style.setProperty('--sx', sx + 'px');
+      c.style.animationDelay = (k * 0.07).toFixed(2) + 's';
+      g.appendChild(c);
+    });
+    cake.appendChild(g);
+    setTimeout(() => g.remove(), 1300);
+  }
+
+  function showWish() {
+    if (cardView.hidden || litCount() !== 0) return;
+    hideWish();
+    const fx = $('wishFx');
+    const symbols = ['✦', '✧', '★', '✦', '✧', '★'];
+    const colors = ['#ffd45e', '#fff7e6', '#f7a8b8', '#ffd45e', '#fff7e6'];
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span');
+      s.className = 'wish-star';
+      s.textContent = symbols[i % symbols.length];
+      const ang = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.4;
+      const dist = 70 + Math.random() * 95;
+      s.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+      s.style.setProperty('--dy', (Math.sin(ang) * dist * 0.8 - 20).toFixed(0) + 'px');
+      s.style.setProperty('--rot', (Math.random() * 260 - 130).toFixed(0) + 'deg');
+      s.style.setProperty('--delay', (Math.random() * 0.12).toFixed(2) + 's');
+      s.style.color = colors[i % colors.length];
+      s.style.fontSize = (11 + Math.random() * 8).toFixed(1) + 'px';
+      fx.appendChild(s);
+    }
+    $('wishNote').classList.add('show');
+    clearTimeout(wishTimer);
+    wishTimer = setTimeout(() => {
+      $('wishNote').classList.remove('show');
+      fx.textContent = '';
+    }, 3600);
+  }
+
+  function extinguishCandle(i) {
+    if (i < 0 || i >= CANDLE_X.length || !candleLit[i] || cardView.hidden) return;
+    candleLit[i] = false;
+    spawnSmoke(CANDLE_X[i], CANDLE_TOP - 34);
+    renderCandles();
+    if (litCount() === 0) {
+      const seq = ++wishSeq;
+      setTimeout(() => { if (seq === wishSeq && litCount() === 0) showWish(); }, 320);
+    }
+  }
+
+  function relightCandle(i) {
+    if (i < 0 || i >= CANDLE_X.length || candleLit[i]) return;
+    candleLit[i] = true;
+    wishSeq++;
+    hideWish();
+    renderCandles();
+  }
+
+  function relightAll() {
+    wishSeq++;
+    const hadOut = litCount() < CANDLE_X.length;
+    candleLit.fill(true);
+    hideWish();
+    renderCandles();
+    if (hadOut) toast('蠟燭重新點燃了，再許一次願吧 ✨');
+    else toast('先吹熄五支蠟燭，再點蛋糕重新許願');
+  }
+
+  function bounceBalloon(idx) {
+    const g = document.querySelectorAll('.art-wrap .balloon-egg')[idx];
+    if (!g) return;
+    g.classList.remove('boing');
+    void g.getBoundingClientRect();
+    g.classList.add('boing');
+    clearTimeout(g._boingTimer);
+    g._boingTimer = setTimeout(() => g.classList.remove('boing'), 680);
+  }
+
+  function winkDaisy() {
+    const g = document.querySelector('.art-wrap .daisy-egg');
+    if (!g) return;
+    g.classList.remove('winking');
+    void g.getBoundingClientRect();
+    g.classList.add('winking');
+    clearTimeout(g._winkTimer);
+    g._winkTimer = setTimeout(() => g.classList.remove('winking'), 640);
+  }
+
+  function svgPoint(e) {
+    if (!artSvg || !artSvg.getScreenCTM()) return null;
+    const pt = artSvg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    return pt.matrixTransform(artSvg.getScreenCTM().inverse());
+  }
+
+  function onArtClick(e) {
+    if (cardView.hidden) return;
+    const p = svgPoint(e);
+    if (!p) return;
+    const x = p.x, y = p.y;
+    // 1. 蠟燭：整排依 x 座標對應到最近的一支，觸控比較好按
+    if (y >= 320 && y <= 532 && x >= 296 && x <= 504) {
+      const i = Math.max(0, Math.min(4, Math.round((x - 356) / 22)));
+      if (candleLit[i]) extinguishCandle(i);
+      else relightCandle(i);
+      return;
+    }
+    // 2. 氣球彩蛋
+    const balloons = [[96, 470, 62], [172, 566, 52], [58, 580, 48]];
+    for (let i = 0; i < balloons.length; i++) {
+      const [bx, by, br] = balloons[i];
+      if ((x - bx) ** 2 + (y - by) ** 2 <= br * br) { bounceBalloon(i); return; }
+    }
+    // 3. 笑臉雛菊彩蛋
+    if ((x - 674) ** 2 + (y - 512) ** 2 <= 92 * 92) { winkDaisy(); return; }
+    // 4. 蛋糕：重新點燃所有蠟燭
+    if (x >= 190 && x <= 610 && y >= 442 && y <= 756) relightAll();
+  }
+
+  if (artSvg) {
+    artSvg.addEventListener('click', onArtClick);
+    artSvg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const flame = e.target && e.target.closest ? e.target.closest('.flame') : null;
+      if (!flame) return;
+      e.preventDefault();
+      const i = Number(flame.dataset.candle);
+      if (candleLit[i]) extinguishCandle(i);
+      else relightCandle(i);
+    });
+  }
+
+  /* ---------- 空白處小彩紙與音符 ---------- */
+  const sparkField = $('sparkField');
+  const SPARK_COLORS = ['#eb5e43', '#ffd45e', '#fff7e6', '#f7a8b8', '#5fc2b0'];
+
+  function spawnSparks(x, y) {
+    if (!sparkField) return;
+    const n = 4 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      const note = Math.random() < 0.3;
+      s.className = 'spark' + (note ? ' note' : ' dot');
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 26 + Math.random() * 42;
+      if (note) {
+        s.textContent = Math.random() < 0.5 ? '♪' : '♫';
+        s.style.fontSize = (12 + Math.random() * 5).toFixed(1) + 'px';
+        s.style.color = Math.random() < 0.5 ? '#1f3a57' : '#fff7e6';
+        s.style.textShadow = '0 1px 0 rgba(31, 58, 87, .25)';
+      } else {
+        const w = 5 + Math.random() * 4;
+        s.style.width = w.toFixed(1) + 'px';
+        s.style.height = (w + 2).toFixed(1) + 'px';
+        s.style.background = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
+        s.style.borderRadius = Math.random() < 0.3 ? '50%' : '2px';
+      }
+      s.style.left = (x + Math.random() * 14 - 7).toFixed(1) + 'px';
+      s.style.top = (y + Math.random() * 14 - 7).toFixed(1) + 'px';
+      s.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+      s.style.setProperty('--dy', (Math.sin(ang) * dist - 18).toFixed(0) + 'px');
+      s.style.setProperty('--rot', (Math.random() * 240 - 120).toFixed(0) + 'deg');
+      s.style.setProperty('--dur', (0.7 + Math.random() * 0.3).toFixed(2) + 's');
+      sparkField.appendChild(s);
+      setTimeout(() => s.remove(), 1100);
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.detail === 0 || !composer.hidden) return;
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    const blank = t === document.body || t === document.documentElement || t.classList.contains('stage') || t.classList.contains('box-view') || t.classList.contains('card-view');
+    if (!blank) return;
+    spawnSparks(e.clientX, e.clientY);
+  });
 
   /* ---------- 提示 ---------- */
   let toastTimer = null;
@@ -242,6 +574,7 @@
     $('fMsg').value = DEFAULTS.poem;
     $('fSign').value = '';
     $('fSign').placeholder = 'Kenzie';
+    applyRibbon(state.ribbon);
     composer.hidden = false;
     document.body.classList.add('modal-open');
     setTimeout(() => $('fFrom').focus({ preventScroll: true }), 60);
@@ -249,6 +582,7 @@
   function closeComposer() {
     composer.hidden = true;
     document.body.classList.remove('modal-open');
+    applyRibbon(state.ribbon);
   }
 
   $('againBtn').addEventListener('click', openComposer);
@@ -261,6 +595,9 @@
   $('fFrom').addEventListener('input', () => {
     if (!$('fSign').value.trim()) $('fSign').placeholder = $('fFrom').value.trim() || 'Kenzie';
   });
+  $('composerForm').addEventListener('change', (e) => {
+    if (e.target && e.target.name === 'ribbon' && RIBBONS[e.target.value]) applyRibbon(e.target.value);
+  });
 
   $('composerForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -270,12 +607,15 @@
     state.to = clip(cleanTo($('fTo').value), 24);
     state.poem = clip(cleanMsg($('fMsg').value), 220);
     state.sign = clip(clean($('fSign').value) || from, 16);
+    const pick = document.querySelector('input[name="ribbon"]:checked');
+    state.ribbon = RIBBONS[pick && pick.value] ? pick.value : 'tomato';
 
     const qs = new URLSearchParams();
     if (state.from !== DEFAULTS.from) qs.set('from', state.from);
     if (state.to !== DEFAULTS.to) qs.set('to', state.to);
     if (state.poem !== DEFAULTS.poem) qs.set('msg', state.poem);
     if (state.sign !== state.from) qs.set('sign', state.sign);
+    if (state.ribbon !== 'tomato') qs.set('ribbon', state.ribbon);
     if (!qs.toString()) qs.set('from', state.from);
     const query = qs.toString();
     try {
@@ -283,6 +623,7 @@
     } catch (err) { /* file:// 可能不允許改網址，忽略 */ }
 
     greeting = true;
+    applyRibbon(state.ribbon);
     applyMode();
     applyState();
     closeComposer();
@@ -456,7 +797,9 @@
 
   /* ---------- 初始化 ---------- */
   initAmbient();
+  applyRibbon(state.ribbon);
   applyState();
   applyMode();
   renderSaved();
+  resetCake();
 })();
