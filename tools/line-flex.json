@@ -1,0 +1,52 @@
+{
+  "type": "flex",
+  "altText": "拆開一份裝滿祝福的禮物｜PopWish 祝福盒",
+  "contents": {
+    "type": "bubble",
+    "hero": {
+      "type": "image",
+      "url": "https://kenzie1222624-source.github.io/popwish-card/assets/og-image.jpg",
+      "size": "full",
+      "aspectRatio": "1200:630",
+      "aspectMode": "cover"
+    },
+    "body": {
+      "type": "box",
+      "layout": "vertical",
+      "contents": [
+        {
+          "type": "text",
+          "text": "拆開一份裝滿祝福的禮物",
+          "weight": "bold",
+          "size": "xl",
+          "color": "#1f3a57",
+          "wrap": true
+        },
+        {
+          "type": "text",
+          "text": "有一份生日祝福正在等你拆開。點開禮物盒，看看朋友想對你說的話。",
+          "wrap": true,
+          "size": "sm",
+          "color": "#46627f",
+          "margin": "md"
+        }
+      ]
+    },
+    "footer": {
+      "type": "box",
+      "layout": "vertical",
+      "contents": [
+        {
+          "type": "button",
+          "style": "primary",
+          "color": "#eb5e43",
+          "action": {
+            "type": "uri",
+            "label": "拆開祝福",
+            "uri": "https://kenzie1222624-source.github.io/popwish-card/"
+          }
+        }
+      ]
+    }
+  }
+}

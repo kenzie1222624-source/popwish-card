@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PopWish 祝福盒｜把想說的話，裝進禮物裡</title>
+  <meta name="description" content="PopWish 祝福盒：寫一張原創生日祝福卡，裝進禮物盒，產生專屬連結，分享到 LINE 讓朋友拆開你的心意。">
+  <meta name="theme-color" content="#7cc6e7">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PopWish 祝福盒">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:title" content="有一份生日祝福，想送到你手上｜PopWish 祝福盒">
+  <meta property="og:description" content="拆開禮物盒，看看朋友想對你說的話。免登入，一分鐘寫一張原創拼貼風生日賀卡。">
+  <meta property="og:url" content="https://kenzie1222624-source.github.io/popwish-card/">
+  <meta property="og:image" content="https://kenzie1222624-source.github.io/popwish-card/assets/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="create-mode">
+  <div id="ambient" aria-hidden="true"></div>
+
+  <header class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="10" width="17" height="10.5" rx="2.4" fill="#eb5e43" stroke="#1f3a57" stroke-width="2"/><rect x="2" y="6.2" width="20" height="5.2" rx="2" fill="#ffd45e" stroke="#1f3a57" stroke-width="2"/><rect x="9.8" y="6.2" width="4.4" height="14.3" fill="#fff7e6" stroke="#1f3a57" stroke-width="1.6"/></svg>
+    </span>
+    <span class="brand-name">PopWish 祝福盒</span>
+  </header>
+
+  <button id="musicBtn" class="music-pill" type="button" aria-pressed="false" aria-label="開啟生日音樂">
+    <span class="note" aria-hidden="true">♪</span><span id="musicLabel">開啟生日音樂</span>
+  </button>
+
+  <main class="stage">
+    <!-- 禮物盒：首頁＋拆禮物頁共用 -->
+    <section id="boxView" class="box-view" aria-label="祝福盒">
+      <p class="box-kicker" id="boxKicker">POPWISH · A LITTLE GIFT FOR YOU</p>
+      <h1 class="box-title" id="boxTitle">有一份祝福，<br>想送到你手上。</h1>
+      <p class="box-sub" id="boxSub">把想說的話，裝進禮物裡。</p>
+
+      <div class="gift-wrap" id="giftWrap">
+        <div class="burst" id="burst" aria-hidden="true"></div>
+        <svg class="gift" id="gift" viewBox="0 0 340 340" role="img" aria-label="PopWish 祝福盒">
+          <defs>
+            <clipPath id="boxClip"><rect x="68" y="150" width="204" height="146" rx="18"/></clipPath>
+            <clipPath id="lidClip"><rect x="46" y="106" width="248" height="60" rx="15"/></clipPath>
+          </defs>
+          <ellipse cx="170" cy="314" rx="116" ry="14" fill="#1f3a57" opacity=".18"/>
+          <g class="gift-body">
+            <g clip-path="url(#boxClip)">
+              <rect x="68" y="150" width="204" height="146" fill="#eb5e43"/>
+              <rect x="68" y="150" width="24" height="146" fill="#c9432c" opacity=".5"/>
+              <circle cx="112" cy="186" r="7" fill="#fff7e6" opacity=".92"/>
+              <circle cx="104" cy="270" r="6" fill="#fff7e6" opacity=".92"/>
+              <circle cx="116" cy="240" r="4.5" fill="#fff7e6" opacity=".8"/>
+              <circle cx="238" cy="182" r="7" fill="#fff7e6" opacity=".92"/>
+              <circle cx="244" cy="268" r="6" fill="#fff7e6" opacity=".92"/>
+              <circle cx="228" cy="274" r="4.5" fill="#fff7e6" opacity=".8"/>
+              <rect x="151" y="150" width="38" height="146" fill="#ffd45e"/>
+              <line x1="151" y1="150" x2="151" y2="298" stroke="#1f3a57" stroke-width="5"/>
+              <line x1="189" y1="148" x2="189" y2="298" stroke="#1f3a57" stroke-width="5"/>
+            </g>
+            <rect x="68" y="150" width="204" height="146" rx="18" fill="none" stroke="#1f3a57" stroke-width="7"/>
+            <g transform="rotate(-2.5 170 227)">
+              <rect x="96" y="195" width="148" height="64" rx="12" fill="#fff7e6" stroke="#1f3a57" stroke-width="5.5"/>
+              <circle cx="112" cy="214" r="4" fill="#1f3a57" opacity=".45"/>
+              <circle cx="228" cy="214" r="4" fill="#1f3a57" opacity=".45"/>
+              <text id="boxTag" x="170" y="238" text-anchor="middle" font-size="27" font-weight="700" fill="#1f3a57">FOR YOU</text>
+            </g>
+          </g>
+          <g class="box-lid">
+            <g clip-path="url(#lidClip)">
+              <rect x="46" y="106" width="248" height="60" fill="#ffd45e"/>
+              <g fill="#fff7e6" opacity=".9">
+                <circle cx="72" cy="128" r="6"/><circle cx="100" cy="150" r="5"/><circle cx="86" cy="152" r="4"/>
+                <circle cx="270" cy="124" r="6"/><circle cx="242" cy="150" r="5"/><circle cx="274" cy="150" r="4"/>
+              </g>
+              <rect x="151" y="106" width="38" height="60" fill="#eb5e43"/>
+              <line x1="151" y1="106" x2="151" y2="166" stroke="#1f3a57" stroke-width="5"/>
+              <line x1="189" y1="106" x2="189" y2="166" stroke="#1f3a57" stroke-width="5"/>
+            </g>
+            <rect x="46" y="106" width="248" height="60" rx="15" fill="none" stroke="#1f3a57" stroke-width="7"/>
+            <g class="bow">
+              <path d="M170 106 C 142 104 112 86 118 62 C 124 42 160 60 170 100 Z" fill="#eb5e43" stroke="#1f3a57" stroke-width="6.5" stroke-linejoin="round"/>
+              <path d="M170 106 C 198 104 228 86 222 62 C 216 42 180 60 170 100 Z" fill="#eb5e43" stroke="#1f3a57" stroke-width="6.5" stroke-linejoin="round"/>
+              <path d="M152 74 C 146 66 142 60 146 54" fill="none" stroke="#fff7e6" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+              <path d="M188 74 C 194 66 198 60 194 54" fill="none" stroke="#fff7e6" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+              <rect x="154" y="94" width="32" height="26" rx="10" fill="#ffd45e" stroke="#1f3a57" stroke-width="6"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <button id="openBtn" class="btn btn-primary btn-big" type="button">寫一張給朋友</button>
+      <p class="box-hint" id="boxHint">免登入 · 一分鐘完成 · 可分享到 LINE</p>
+    </section>
+
+    <!-- 賀卡 -->
+    <section id="cardView" class="card-view" aria-label="生日祝福卡" hidden>
+      <article class="card" id="card">
+        <span class="tape tape-a" aria-hidden="true"></span>
+        <span class="tape tape-b" aria-hidden="true"></span>
+        <img id="cardArt" class="card-art" src="assets/card-art.svg" width="800" height="820" alt="原創拼貼風生日插畫：三層蛋糕、蠟燭、氣球與笑臉雛菊">
+        <div class="card-note" id="cardMessage">
+          <p class="card-kicker">A BIRTHDAY NOTE FOR YOU</p>
+          <p class="card-to" id="cardTo">給 親愛的朋友</p>
+          <p class="card-poem" id="cardPoem"></p>
+          <p class="card-sign" id="cardSign">— Kenzie</p>
+        </div>
+      </article>
+
+      <div class="card-actions">
+        <button id="shareBtn" class="btn btn-line" type="button">分享到 LINE</button>
+        <div class="card-row">
+          <button id="collectBtn" class="btn btn-ghost" type="button" aria-pressed="false">收藏祝福卡</button>
+          <button id="againBtn" class="btn btn-ghost" type="button">再寫一張</button>
+        </div>
+      </div>
+      <p class="card-brand">PopWish 祝福盒 · 原創互動賀卡</p>
+    </section>
+  </main>
+
+  <!-- 寫祝福表單 -->
+  <div id="composer" class="composer" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+      <span class="sheet-tape" aria-hidden="true"></span>
+      <button id="closeComposer" class="sheet-close" type="button" aria-label="關閉表單">×</button>
+      <p class="sheet-kicker">WRITE A LITTLE WISH</p>
+      <h2 id="composerTitle">寫一張生日祝福</h2>
+      <p class="sheet-desc">填好後會產生專屬連結，傳給朋友就能拆禮物。</p>
+      <form id="composerForm" novalidate>
+        <label class="field">
+          <span>你的名字 <i>必填</i></span>
+          <input id="fFrom" maxlength="16" placeholder="例如：Kenzie" autocomplete="name">
+        </label>
+        <label class="field">
+          <span>要給誰 <i>選填</i></span>
+          <input id="fTo" maxlength="34" placeholder="親愛的朋友">
+        </label>
+        <label class="field">
+          <span>想說的話 <i>最多 8 行</i></span>
+          <textarea id="fMsg" rows="6" maxlength="240"></textarea>
+        </label>
+        <label class="field">
+          <span>署名 <i>不填同你的名字</i></span>
+          <input id="fSign" maxlength="16" placeholder="Kenzie">
+        </label>
+        <div class="sheet-actions">
+          <button id="cancelComposer" class="btn btn-ghost" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">裝進禮物盒</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
